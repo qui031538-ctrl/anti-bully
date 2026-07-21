@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anti Bully - Phòng Chống Bạo Lực Học Đường</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Background overlay gradients -->
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+
+    <!-- SOS Sirens (Global Warning System) -->
+    <div id="sos-global-overlay" class="sos-overlay-siren hidden">
+        <div class="siren-content">
+            <div class="siren-icon"><i class="fa-solid fa-triangle-exclamation fa-beat"></i></div>
+            <div class="siren-details">
+                <h2>CẢNH BÁO SOS KHẨN CẤP!</h2>
+                <p id="sos-siren-text">Học sinh đang gặp nguy hiểm cần cứu hộ ngay lập tức.</p>
+                <div class="siren-actions">
+                    <button class="btn btn-danger" onclick="closeGlobalSOS()"><i class="fa-solid fa-xmark"></i> Đóng cảnh báo</button>
+                    <button class="btn btn-primary" onclick="switchToRole('staff', 'reports-tab')"><i class="fa-solid fa-location-dot"></i> Xem vị trí GPS</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast System -->
+    <div id="toast-container"></div>
+
+    <!-- App Container -->
+    <div id="app" class="app-layout">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar glass">
+            <div class="sidebar-brand">
+                <div class="brand-logo"><i class="fa-solid fa-shield-halved"></i></div>
+                <div class="brand-info">
+                    <h1>ANTI BULLY</h1>
+                    <span>Phòng Chống Bạo Lực Học Đường</span>
+                </div>
+            </div>
+
+            <!-- Role Selector Widget in Sidebar -->
+            <div class="role-selector-box">
+                <label for="global-role-select"><i class="fa-solid fa-circle-user"></i> Vai trò hiện tại:</label>
+                <select id="global-role-select" onchange="onRoleChange(this.value)">
+                    <option value="guest" selected>Khách / Đăng nhập</option>
+                    <option value="student">Học sinh</option>
+                    <option value="staff">Cán bộ nhà trường</option>
+                    <option value="psychologist">Chuyên gia tâm lý</option>
+                    <option value="parent">Phụ huynh học sinh</option>
+                    <option value="admin">Quản trị & Dev</option>
+                </select>
+            </div>
+
+            <!-- Navigation Links (Dynamic based on Role) -->
+            <nav class="sidebar-nav">
+                <!-- Guest Nav -->
+                <div id="nav-guest" class="nav-group">
+                    <a href="#" class="nav-link active" onclick="showSection('auth-section')"><i class="fa-solid fa-right-to-bracket"></i> Đăng Nhập / Đăng Ký</a>
+                    <a href="#" class="nav-link" onclick="showSection('auth-section', 'register')"><i class="fa-solid fa-user-plus"></i> Đăng ký học sinh</a>
+                </div>
+
+                <!-- Student Nav -->
+                <div id="nav-student" class="nav-group hidden">
+                    <a href="#" class="nav-link active" onclick="showSection('student-dashboard')"><i class="fa-solid fa-house"></i> Bảng điều khiển</a>
+                    <a href="#" class="nav-link" onclick="showSection('student-report')"><i class="fa-solid fa-paper-plane"></i> Gửi tố cáo / Quay Video</a>
+                    <a href="#" class="nav-link" onclick="showSection('student-forum')"><i class="fa-solid fa-comments"></i> Diễn đàn ẩn danh</a>
+                    <a href="#" class="nav-link" onclick="showSection('student-counseling')"><i class="fa-solid fa-user-doctor"></i> Tư vấn & Đặt lịch</a>
+                    <a href="#" class="nav-link" onclick="showSection('student-parent')"><i class="fa-solid fa-people-roof"></i> Liên kết Phụ huynh</a>
+                    <a href="#" class="nav-link" onclick="showSection('student-settings')"><i class="fa-solid fa-gears"></i> Cài đặt tài khoản</a>
+                </div>
+
+                <!-- Staff Nav -->
+                <div id="nav-staff" class="nav-group hidden">
+                    <a href="#" class="nav-link active" onclick="showSection('staff-dashboard')"><i class="fa-solid fa-chart-line"></i> Dashboard Cán bộ</a>
+                    <a href="#" class="nav-link" onclick="showSection('staff-reports-list')"><i class="fa-solid fa-folder-open"></i> Tiếp nhận & Xử lý báo cáo</a>
+                    <a href="#" class="nav-link" onclick="showSection('staff-moderation')"><i class="fa-solid fa-clipboard-check"></i> Kiểm duyệt diễn đàn</a>
+                    <a href="#" class="nav-link" onclick="showSection('staff-media')"><i class="fa-solid fa-bullhorn"></i> Đăng tải truyền thông</a>
+                </div>
+
+                <!-- Psychologist Nav -->
+                <div id="nav-psychologist" class="nav-group hidden">
+                    <a href="#" class="nav-link active" onclick="showSection('psy-dashboard')"><i class="fa-solid fa-calendar-days"></i> Lịch hẹn tư vấn</a>
+                    <a href="#" class="nav-link" onclick="showSection('psy-chat')"><i class="fa-solid fa-comment-medical"></i> Phòng chat trị liệu</a>
+                    <a href="#" class="nav-link" onclick="showSection('psy-feedback')"><i class="fa-solid fa-star-half-stroke"></i> Phản hồi học sinh</a>
+                </div>
+
+                <!-- Parent Nav -->
+                <div id="nav-parent" class="nav-group hidden">
+                    <a href="#" class="nav-link active" onclick="showSection('parent-dashboard')"><i class="fa-solid fa-heart-pulse"></i> Trạng thái an toàn con</a>
+                </div>
+
+                <!-- Admin/Dev Nav -->
+                <div id="nav-admin" class="nav-group hidden">
+                    <a href="#" class="nav-link active" onclick="showSection('admin-dashboard')"><i class="fa-solid fa-screwdriver-wrench"></i> Dashboard Quản trị viên</a>
+                </div>
+            </nav>
+
+            <!-- Bottom Profile / Switch Indicator -->
+            <div class="sidebar-profile">
+                <div class="profile-avatar" id="sidebar-user-avatar">H</div>
+                <div class="profile-details">
+                    <h4 id="sidebar-user-name">Đang tải...</h4>
+                    <span id="sidebar-user-role">Học sinh</span>
+                </div>
+                <button class="logout-btn" onclick="logoutUser()" title="Đăng xuất"><i class="fa-solid fa-power-off"></i></button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Top Dashboard Header -->
+            <header class="main-header glass">
+                <div class="header-search">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="global-search" placeholder="Tìm kiếm tài liệu, bài viết kỹ năng, xu hướng..." oninput="onGlobalSearch(this.value)">
+                    <div id="search-suggestions" class="search-suggestions-box hidden"></div>
+                </div>
+                <div class="header-actions">
+                    <!-- SOS Panic Button for Students -->
+                    <button id="panic-button-sos" class="btn btn-danger btn-pulse" onclick="triggerPanicSOS()">
+                        <i class="fa-solid fa-circle-exclamation"></i> SOS KHẨN CẤP
+                    </button>
+                    <!-- Notification Bell -->
+                    <div class="notification-bell" onclick="toggleNotificationPanel()">
+                        <i class="fa-regular fa-bell"></i>
+                        <span class="badge hidden" id="notification-badge">0</span>
+                        <div id="notification-panel" class="notification-dropdown glass hidden">
+                            <div class="dropdown-header">
+                                <h3>Thông báo</h3>
+                                <button onclick="markAllNotificationsRead()">Đọc tất cả</button>
+                            </div>
+                            <div class="dropdown-list" id="notification-list">
+                                <p class="empty-list">Không có thông báo mới</p>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Quick Theme Toggle -->
+                    <button class="theme-toggle" onclick="toggleTheme()" title="Đổi giao diện"><i class="fa-solid fa-moon"></i></button>
+                </div>
+            </header>
+
+            <!-- Content Sections -->
+            <div class="content-body">
+                
+                <!-- SECTION 1: AUTH (LOGIN/REGISTER/RESTORE) -->
+                <section id="auth-section" class="content-section glass hidden">
+                    <div class="auth-wrapper">
+                        <div class="auth-tabs">
+                            <button id="tab-login-btn" class="auth-tab-btn active" onclick="switchAuthTab('login')">Đăng Nhập</button>
+                            <button id="tab-register-btn" class="auth-tab-btn" onclick="switchAuthTab('register')">Đăng Ký Học Sinh</button>
+                            <button id="tab-restore-btn" class="auth-tab-btn" onclick="switchAuthTab('restore')">Khôi Phục Tài Khoản</button>
+                        </div>
+
+                        <!-- Login Form -->
+                        <form id="login-form" class="auth-form" onsubmit="handleLogin(event)">
+                            <h2>Chào mừng trở lại</h2>
+                            <p class="subtitle">Đăng nhập cổng an toàn học đường của bạn</p>
+                            <div class="form-group">
+                                <label for="login-email"><i class="fa-regular fa-envelope"></i> Email trường học hoặc Mã học sinh</label>
+                                <input type="text" id="login-email" required placeholder="Nhập email trường hoặc mã HS">
+                            </div>
+                            <div class="form-group">
+                                <label for="login-password"><i class="fa-solid fa-lock"></i> Mật khẩu</label>
+                                <input type="password" id="login-password" required placeholder="Nhập mật khẩu của bạn">
+                            </div>
+                            <div class="form-actions">
+                                <a href="#" onclick="switchAuthTab('restore')" class="forgot-pass-link">Quên mật khẩu?</a>
+                                <button type="submit" class="btn btn-primary btn-block">Đăng Nhập <i class="fa-solid fa-right-to-bracket"></i></button>
+                            </div>
+                        </form>
+
+                        <!-- Register Form -->
+                        <form id="register-form" class="auth-form hidden" onsubmit="handleRegister(event)">
+                            <h2>Đăng ký Tài khoản Học sinh</h2>
+                            <p class="subtitle">Đăng ký bằng email/mã học sinh nội bộ để chứng minh chính chủ</p>
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label for="reg-name"><i class="fa-regular fa-user"></i> Họ và Tên</label>
+                                    <input type="text" id="reg-name" required placeholder="Nguyễn Văn A">
+                                </div>
+                                <div class="form-group">
+                                    <label for="reg-student-code"><i class="fa-solid fa-id-card"></i> Mã học sinh</label>
+                                    <input type="text" id="reg-student-code" required placeholder="HS2026xxxx">
+                                    <span class="field-hint" id="code-hint">Hệ thống sẽ đối soát dữ liệu trường học.</span>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="reg-email"><i class="fa-regular fa-envelope"></i> Email nội bộ trường học</label>
+                                <input type="email" id="reg-email" required placeholder="nguyenvana.hs@school.edu.vn">
+                                <span class="error-text hidden" id="email-exists-error">Email này đã được sử dụng!</span>
+                            </div>
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label for="reg-password"><i class="fa-solid fa-lock"></i> Mật khẩu mới</label>
+                                    <input type="password" id="reg-password" required placeholder="Tối thiểu 6 ký tự, có số/chữ hoa" oninput="checkPasswordStrength(this.value, 'reg-strength-meter')">
+                                    <div class="strength-meter" id="reg-strength-meter"><span></span></div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="reg-password-confirm"><i class="fa-solid fa-shield-halved"></i> Xác nhận mật khẩu</label>
+                                    <input type="password" id="reg-password-confirm" required placeholder="Nhập lại mật khẩu mới">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="reg-alias"><i class="fa-solid fa-mask"></i> Mật danh tùy chọn (Alias)</label>
+                                <input type="text" id="reg-alias" placeholder="Ví dụ: ChienBinhNho">
+                                <span class="field-hint">Mật danh bảo vệ bạn khi tham gia thảo luận diễn đàn & chat chuyên gia.</span>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-block">Đăng Ký Tài Khoản <i class="fa-solid fa-user-plus"></i></button>
+                        </form>
+
+                        <!-- Restore Form -->
+                        <form id="restore-form" class="auth-form hidden" onsubmit="handleRestoreAccount(event)">
+                            <h2>Khôi phục / Hoàn tác Xóa tài khoản</h2>
+                            <p class="subtitle">Nếu bạn đã yêu cầu xóa trong vòng 30 ngày hoặc quên mật khẩu, khôi phục lại tại đây.</p>
+                            <div class="form-group">
+                                <label for="restore-email"><i class="fa-regular fa-envelope"></i> Nhập Email đăng ký</label>
+                                <input type="email" id="restore-email" required placeholder="nguyenvana.hs@school.edu.vn">
+                            </div>
+                            <div class="form-group">
+                                <button type="button" class="btn btn-secondary" onclick="sendSimulatedOTP('restore-email')">Gửi mã xác nhận OTP qua Email/SĐT</button>
+                            </div>
+                            <div class="form-group hidden" id="otp-verification-group">
+                                <label for="restore-otp"><i class="fa-solid fa-key"></i> Nhập mã xác thực OTP (6 chữ số)</label>
+                                <input type="text" id="restore-otp" placeholder="Nhập mã OTP nhận được">
+                            </div>
+                            <div class="form-group hidden" id="restore-new-password-group">
+                                <label for="restore-password"><i class="fa-solid fa-lock"></i> Mật khẩu mới</label>
+                                <input type="password" id="restore-password" placeholder="Nhập mật khẩu mới nếu muốn đổi">
+                            </div>
+                            <button type="submit" id="restore-submit-btn" class="btn btn-primary btn-block" disabled>Xác Nhận Khôi Phục <i class="fa-solid fa-rotate-left"></i></button>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- SECTION 2: STUDENT DASHBOARD -->
+                <section id="student-dashboard" class="content-section">
+                    <div class="welcome-banner glass">
+                        <div class="welcome-text">
+                            <h2>Xin chào, <span id="student-display-name">Học sinh</span>! 👋</h2>
+                            <p>Không gian an toàn học đường của bạn. Nếu có bất kỳ sự cố nào hoặc cần tư vấn, chúng tôi luôn ở đây để giúp đỡ bạn một cách tuyệt mật.</p>
+                        </div>
+                        <div class="safety-indicator">
+                            <span class="indicator-label">Trạng thái an toàn của trường:</span>
+                            <div class="indicator-value"><i class="fa-solid fa-circle-check"></i> AN TOÀN</div>
+                        </div>
+                    </div>
+
+                    <!-- Main Grid -->
+                    <div class="dashboard-grid">
+                        <!-- Left Panel: Safety tools & reports status -->
+                        <div class="grid-left-col">
+                            <div class="panel glass">
+                                <div class="panel-header">
+                                    <h3><i class="fa-solid fa-wave-square"></i> Báo cáo của tôi & Tiến trình xử lý</h3>
+                                </div>
+                                <div class="panel-body">
+                                    <div class="report-status-timeline" id="student-report-timeline">
+                                        <p class="empty-list">Bạn chưa gửi báo cáo nào.</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="panel glass">
+                                <div class="panel-header">
+                                    <h3><i class="fa-solid fa-newspaper"></i> Cẩm nang & Tin tức Truyền thông mới</h3>
+                                    <a href="#" onclick="showSection('student-forum')" class="see-all-link">Xem tất cả</a>
+                                </div>
+                                <div class="panel-body">
+                                    <div class="news-list-mini" id="student-news-mini">
+                                        <!-- Will be dynamically loaded -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right Panel: SOS, Quick booking, chat bot info -->
+                        <div class="grid-right-col">
+                            <!-- SOS Panel Card -->
+                            <div class="panel glass card-sos">
+                                <h3><i class="fa-solid fa-triangle-exclamation"></i> SOS Báo Động Khẩn Cấp</h3>
+                                <p>Đang trong tình huống nguy hiểm hay bị bao vây? Nhấn nút dưới đây. Hệ thống sẽ tự động xác định vị trí của bạn và gửi tín hiệu trực tiếp đến Ban giám thị và Phụ huynh của bạn.</p>
+                                <button class="btn btn-danger btn-block btn-lg" onclick="triggerPanicSOS()">
+                                    <i class="fa-solid fa-bell fa-shake"></i> PHÁT TÍN HIỆU SOS (1 CHẠM)
+                                </button>
+                                <div id="gps-status-display" class="gps-badge"><i class="fa-solid fa-location-dot"></i> GPS: Chưa kích hoạt</div>
+                            </div>
+
+                            <!-- Psychologist slot card -->
+                            <div class="panel glass card-counselor">
+                                <h3><i class="fa-solid fa-calendar-check"></i> Chuyên Gia Đang Trực Tuyến</h3>
+                                <div class="counselor-preview" id="active-counselor-preview">
+                                    <!-- Will be dynamic -->
+                                </div>
+                                <button class="btn btn-primary btn-block" onclick="showSection('student-counseling')">
+                                    Đặt lịch hẹn / Trò chuyện <i class="fa-solid fa-chevron-right"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 3: STUDENT REPORT & VIDEO RECORD -->
+                <section id="student-report" class="content-section glass hidden">
+                    <div class="section-header">
+                        <h2>Gửi Báo Cáo Sự Việc / Tố Cáo Ẩn Danh</h2>
+                        <p>Nơi tiếp nhận thông tin phản ánh về bạo lực học đường, đe dọa hoặc bạo lực mạng. Danh tính của bạn sẽ được bảo mật tuyệt đối.</p>
+                    </div>
+
+                    <div class="report-container">
+                        <!-- Left Form -->
+                        <div class="report-form-side">
+                            <form id="incident-report-form" onsubmit="handleReportSubmit(event)">
+                                <div class="form-group">
+                                    <label for="rep-title">Tiêu đề sự việc <span class="required">*</span></label>
+                                    <input type="text" id="rep-title" required placeholder="Mô tả ngắn gọn sự việc">
+                                </div>
+                                <div class="form-grid">
+                                    <div class="form-group">
+                                        <label for="rep-category">Phân loại bạo lực <span class="required">*</span></label>
+                                        <select id="rep-category" required>
+                                            <option value="physical">Bạo lực thể chất (Đánh đập, xô xát, bao vây)</option>
+                                            <option value="verbal">Bạo lực ngôn từ (Chửi rủa, thóa mạ, bôi nhọ)</option>
+                                            <option value="social">Bạo lực xã hội (Cô lập, tẩy chay, đồn thổi ác ý)</option>
+                                            <option value="cyber">Bạo lực mạng (Đe dọa trên MXH, phát tán ảnh bôi nhọ)</option>
+                                            <option value="other">Hình thức khác</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="rep-mode">Chế độ danh tính <span class="required">*</span></label>
+                                        <select id="rep-mode">
+                                            <option value="anonymous">Ẩn danh hoàn toàn (Mã hóa tên & thông tin cá nhân)</option>
+                                            <option value="public">Công khai danh tính (Gửi kèm thông tin học sinh thực)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="rep-content">Chi tiết nội dung sự việc <span class="required">*</span></label>
+                                    <textarea id="rep-content" rows="6" required placeholder="Ghi chi tiết những gì đã xảy ra: Thời gian, địa điểm, các đối tượng liên quan..."></textarea>
+                                </div>
+                                
+                                <!-- File Upload Simulation -->
+                                <div class="form-group">
+                                    <label><i class="fa-solid fa-paperclip"></i> Đính kèm bằng chứng (Ảnh/Tệp tin)</label>
+                                    <div class="upload-dropzone" onclick="document.getElementById('rep-file-input').click()">
+                                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                                        <p>Nhấp vào đây hoặc kéo thả ảnh, tài liệu làm bằng chứng (Giới hạn: 15MB)</p>
+                                        <span id="rep-file-status">Chưa có tệp nào được chọn</span>
+                                        <input type="file" id="rep-file-input" style="display:none" onchange="handleFileSelected(this)">
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-paper-plane"></i> Gửi tố cáo bảo mật</button>
+                            </form>
+                        </div>
+
+                        <!-- Right Live Recorder (MediaRecorder Simulation) -->
+                        <div class="report-recorder-side">
+                            <div class="panel glass">
+                                <div class="panel-header">
+                                    <h3><i class="fa-solid fa-video"></i> Quay Video Ghi Hình Trực Tiếp (SOS Evidence)</h3>
+                                </div>
+                                <div class="panel-body video-recorder-box">
+                                    <p class="recorder-hint">Ghi hình trực tiếp bằng Camera của bạn để làm bằng chứng xác thực bảo vệ bản thân.</p>
+                                    
+                                    <div class="video-preview-wrapper">
+                                        <video id="live-video-preview" autoplay playsinline muted></video>
+                                        <div id="recording-indicator" class="recording-badge hidden">
+                                            <span class="dot"></span> REC <span id="record-timer">00:00</span>
+                                        </div>
+                                        <div id="no-camera-msg" class="camera-fallback">
+                                            <i class="fa-solid fa-camera"></i>
+                                            <p>Camera chưa được kích hoạt</p>
+                                        </div>
+                                    </div>
+
+                                    <div class="recorder-controls">
+                                        <button id="btn-start-camera" class="btn btn-secondary" onclick="initCamera()"><i class="fa-solid fa-plug"></i> Bật Camera</button>
+                                        <button id="btn-toggle-record" class="btn btn-danger" onclick="toggleRecording()" disabled><i class="fa-solid fa-circle"></i> Quay Video</button>
+                                    </div>
+
+                                    <div class="recorded-evidence-gallery hidden" id="video-evidence-gallery">
+                                        <h4>Bản ghi bằng chứng vừa tạo:</h4>
+                                        <div class="evidence-item">
+                                            <video id="recorded-video-play" controls></video>
+                                            <div class="evidence-details">
+                                                <span class="file-size" id="evidence-file-size">Dung lượng: -- MB</span>
+                                                <button class="btn btn-primary btn-sm" onclick="attachVideoEvidenceToReport()"><i class="fa-solid fa-paperclip"></i> Đính kèm vào đơn tố cáo</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 4: STUDENT FORUM -->
+                <section id="student-forum" class="content-section glass hidden">
+                    <div class="forum-layout">
+                        <!-- Main forum feed -->
+                        <div class="forum-feed">
+                            <div class="forum-header-bar">
+                                <h2>Diễn đàn Anti Bully</h2>
+                                <p>Nơi học sinh chia sẻ các thông tin tích cực, bài viết kỹ năng sống hoặc chia sẻ ẩn danh.</p>
+                            </div>
+
+                            <!-- Post Creation (Anonymous Box) -->
+                            <div class="create-post-box glass">
+                                <div class="create-post-header">
+                                    <div class="profile-avatar" id="forum-avatar-preview">M</div>
+                                    <span class="user-alias" id="forum-alias-display">Mật danh của bạn</span>
+                                </div>
+                                <form id="forum-post-form" onsubmit="handleCreateForumPost(event)">
+                                    <div class="form-group">
+                                        <input type="text" id="post-title" required placeholder="Tiêu đề bài viết chia sẻ...">
+                                    </div>
+                                    <div class="form-group">
+                                        <textarea id="post-content" required placeholder="Bạn muốn chia sẻ điều gì hôm nay? (Chờ duyệt từ ban quản trị)"></textarea>
+                                    </div>
+                                    <div class="create-post-actions">
+                                        <div class="post-options">
+                                            <label class="checkbox-container">
+                                                <input type="checkbox" id="post-anonymous" checked>
+                                                <span class="checkmark"></span> Đăng bài ẩn danh
+                                            </label>
+                                        </div>
+                                        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-share"></i> Đăng bài (Chờ duyệt)</button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <!-- Post Filter Tabs -->
+                            <div class="forum-tabs">
+                                <button class="forum-tab active" onclick="filterForumPosts('all')">Tất cả bài viết</button>
+                                <button class="forum-tab" onclick="filterForumPosts('approved')">Đã duyệt công khai</button>
+                                <button class="forum-tab" onclick="filterForumPosts('positive')">Cẩm nang kỹ năng sống</button>
+                            </div>
+
+                            <!-- Posts Feed list -->
+                            <div class="posts-list" id="forum-posts-container">
+                                <!-- Dynamically populated -->
+                            </div>
+                        </div>
+
+                        <!-- Sidebar details: Trending searches, active keywords -->
+                        <div class="forum-sidebar">
+                            <div class="panel glass">
+                                <h3><i class="fa-solid fa-fire"></i> Chủ đề hot / Tìm kiếm nhiều nhất</h3>
+                                <div class="trending-list" id="forum-trending-keywords">
+                                    <!-- Dynamic trends -->
+                                </div>
+                            </div>
+                            
+                            <div class="panel glass">
+                                <h3><i class="fa-solid fa-circle-info"></i> Nguyên tắc cộng đồng</h3>
+                                <ul class="forum-rules-list">
+                                    <li><i class="fa-solid fa-circle-check"></i> Không bôi nhọ danh dự của bất cứ cá nhân nào.</li>
+                                    <li><i class="fa-solid fa-circle-check"></i> Tôn trọng ý kiến mọi người, không chửi bới.</li>
+                                    <li><i class="fa-solid fa-circle-check"></i> AI quét tự động và ẩn bình luận thô tục.</li>
+                                    <li><i class="fa-solid fa-circle-check"></i> Bài viết cần được duyệt trước khi công khai.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 5: STUDENT COUNSELING (CHATBOT, CALENDAR, PSYCHOLOGIST CHAT) -->
+                <section id="student-counseling" class="content-section glass hidden">
+                    <div class="counseling-layout">
+                        <!-- Navigation tabs for counseling views -->
+                        <div class="counseling-sidebar">
+                            <button class="counsel-tab active" id="btn-tab-chatbot" onclick="switchCounselTab('chatbot')">
+                                <i class="fa-solid fa-robot"></i> Trò chuyện Chatbot AI 24/7
+                            </button>
+                            <button class="counsel-tab" id="btn-tab-booking" onclick="switchCounselTab('booking')">
+                                <i class="fa-solid fa-calendar-check"></i> Đặt lịch hẹn Chuyên gia
+                            </button>
+                            <button class="counsel-tab" id="btn-tab-psychat" onclick="switchCounselTab('psychat')">
+                                <i class="fa-solid fa-comment-dots"></i> Nhắn tin Chuyên gia (Bảo mật)
+                            </button>
+                            
+                            <div class="psy-expert-info glass">
+                                <h4>Chuyên gia của bạn:</h4>
+                                <div class="expert-profile" id="counselor-profile-details">
+                                    <!-- Dynamic details -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Main workspace of Counseling -->
+                        <div class="counseling-body">
+                            <!-- TAB: Chatbot AI -->
+                            <div id="counsel-tab-chatbot" class="counsel-view">
+                                <div class="chat-container">
+                                    <div class="chat-header">
+                                        <div class="bot-info">
+                                            <div class="bot-avatar"><i class="fa-solid fa-robot"></i></div>
+                                            <div>
+                                                <h3>Trợ lý Tâm lý AI Anti Bully</h3>
+                                                <span>Phản hồi tự động 24/7, đo lường cảm xúc</span>
+                                            </div>
+                                        </div>
+                                        <span class="ai-badge">AI Engine</span>
+                                    </div>
+                                    <div class="chat-messages" id="chatbot-messages">
+                                        <div class="message incoming">
+                                            <div class="msg-bubble">
+                                                Xin chào! Mình là Trợ lý AI của Anti Bully. Nếu bạn đang gặp vấn đề lo lắng, bạo lực học đường, hoặc đơn giản là có những điều khó nói, hãy chia sẻ cùng mình nhé. Mình sẽ lắng nghe và kết nối bạn với chuyên gia tâm lý phù hợp nhất.
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <!-- Emotion Tracker overlay from messages -->
+                                    <div class="emotion-tracker-bar hidden" id="chatbot-emotion-meter">
+                                        <span>Trạng thái cảm xúc nhận diện:</span>
+                                        <div class="emotion-gauge"><span id="emotion-gauge-value" style="width: 0%"></span></div>
+                                        <span id="emotion-gauge-text">--</span>
+                                    </div>
+                                    <form id="chatbot-input-form" class="chat-input-area" onsubmit="handleChatbotSubmit(event)">
+                                        <input type="text" id="chatbot-input-text" placeholder="Nhập tin nhắn trò chuyện của bạn tại đây...">
+                                        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-paper-plane"></i></button>
+                                    </form>
+                                </div>
+                            </div>
+
+                            <!-- TAB: Booking Appointment -->
+                            <div id="counsel-tab-booking" class="counsel-view hidden">
+                                <h3>Đặt Lịch Hẹn Tư Vấn Trực Tuyến / Trực Tiếp</h3>
+                                <p>Xem lịch trống thời gian thực của chuyên gia tâm lý học đường và đăng ký khung giờ phù hợp.</p>
+                                
+                                <div class="booking-grid">
+                                    <div class="booking-calendar-selector">
+                                        <div class="form-group">
+                                            <label for="booking-counselor-select">Chọn chuyên gia tâm lý:</label>
+                                            <select id="booking-counselor-select" onchange="onBookingCounselorChange(this.value)">
+                                                <!-- Dynamic counselors option -->
+                                            </select>
+                                        </div>
+                                        
+                                        <div class="slots-container">
+                                            <label>Chọn khung giờ trống còn lại:</label>
+                                            <div class="time-slots" id="booking-time-slots">
+                                                <!-- Dynamic booking slots -->
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="booking-summary-panel glass">
+                                        <h4>Thông tin đặt lịch của bạn</h4>
+                                        <div class="summary-details">
+                                            <p><strong>Chuyên gia:</strong> <span id="summary-psy-name">--</span></p>
+                                            <p><strong>Thời gian:</strong> <span id="summary-psy-time">Chưa chọn</span></p>
+                                            <p><strong>Phương thức:</strong></p>
+                                            <div class="mode-selector">
+                                                <label class="radio-label">
+                                                    <input type="radio" name="booking-mode" value="online" checked>
+                                                    <span>Trực tuyến (Chat bảo mật)</span>
+                                                </label>
+                                                <label class="radio-label">
+                                                    <input type="radio" name="booking-mode" value="offline">
+                                                    <span>Trực tiếp (Phòng tâm lý trường)</span>
+                                                </label>
+                                            </div>
+                                            <div class="form-group" style="margin-top: 15px;">
+                                                <label for="booking-notes">Mô tả ngắn gọn vấn đề (Tùy chọn):</label>
+                                                <textarea id="booking-notes" rows="3" placeholder="Em đang cảm thấy lo lắng..."></textarea>
+                                            </div>
+                                        </div>
+                                        <button class="btn btn-primary btn-block" onclick="submitBookingAppointment()"><i class="fa-solid fa-calendar-check"></i> Xác nhận đặt lịch</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- TAB: Secure Chat psychologist -->
+                            <div id="counsel-tab-psychat" class="counsel-view hidden">
+                                <div class="chat-container">
+                                    <div class="chat-header">
+                                        <div class="bot-info">
+                                            <div class="bot-avatar"><i class="fa-solid fa-user-doctor"></i></div>
+                                            <div>
+                                                <h3 id="psychat-header-name">Kênh Tư Vấn Chuyên Gia</h3>
+                                                <span id="psychat-header-status">Kênh chat mã hóa đầu cuối</span>
+                                            </div>
+                                        </div>
+                                        <div class="chat-meta-alias">
+                                            Mật danh gửi: <strong id="psychat-my-alias">Mật danh ẩn</strong>
+                                        </div>
+                                    </div>
+                                    <div class="chat-messages" id="psychat-messages">
+                                        <div class="message incoming">
+                                            <div class="msg-bubble">
+                                                Chào em. Đây là kênh chat bảo mật hoàn toàn riêng tư giữa em và chuyên gia tâm lý trường học.
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <form id="psychat-input-form" class="chat-input-area" onsubmit="handlePsyChatSubmit(event)">
+                                        <input type="text" id="psychat-input-text" placeholder="Nhắn tin riêng tư cho chuyên gia...">
+                                        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-paper-plane"></i></button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 6: STUDENT PARENTS LINKAGE -->
+                <section id="student-parent" class="content-section glass hidden">
+                    <div class="section-header">
+                        <h2>Liên Kết Phụ Huynh (Đồng hành & Bảo vệ)</h2>
+                        <p>Cho phép cha mẹ liên kết tài khoản để cùng bảo vệ bạn trong các trường hợp SOS khẩn cấp.</p>
+                    </div>
+
+                    <div class="parent-link-box">
+                        <div class="link-card glass">
+                            <h3><i class="fa-solid fa-link"></i> Mã liên kết của bạn</h3>
+                            <p class="hint">Cung cấp mã số dưới đây cho phụ huynh nhập vào tài khoản của họ để tiến hành liên kết.</p>
+                            <div class="linking-code-display">
+                                <span id="my-linking-code">--LOADING--</span>
+                                <button class="btn btn-secondary btn-sm" onclick="regenerateLinkingCode()"><i class="fa-solid fa-arrows-rotate"></i> Tạo mã mới</button>
+                            </div>
+
+                            <div class="link-permissions">
+                                <h4>Quyền hạn chia sẻ:</h4>
+                                <label class="checkbox-container">
+                                    <input type="checkbox" id="perm-sos" checked>
+                                    <span class="checkmark"></span> Cho phép gửi cảnh báo SOS kèm vị trí GPS đến Phụ huynh
+                                </label>
+                                <label class="checkbox-container">
+                                    <input type="checkbox" id="perm-safety" checked>
+                                    <span class="checkmark"></span> Cho phép cập nhật trạng thái an toàn chung
+                                </label>
+                                <label class="checkbox-container">
+                                    <input type="checkbox" id="perm-counsel-log">
+                                    <span class="checkmark"></span> Cho phép xem lịch sử cuộc hẹn tư vấn tâm lý (Chỉ hiển thị thời gian, không gồm chat)
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="linked-parents-list panel glass">
+                            <h3><i class="fa-solid fa-users"></i> Phụ huynh đã liên kết</h3>
+                            <div id="linked-parents-container">
+                                <p class="empty-list">Chưa có phụ huynh nào liên kết.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 7: STUDENT SETTINGS -->
+                <section id="student-settings" class="content-section glass hidden">
+                    <div class="section-header">
+                        <h2>Cài Đặt Tài Khoản Học Sinh</h2>
+                        <p>Quản lý danh tính bảo mật, thay đổi mật khẩu và cấu hình xóa/khôi phục tài khoản.</p>
+                    </div>
+
+                    <div class="settings-grid">
+                        <!-- Left settings -->
+                        <div class="panel glass">
+                            <h3><i class="fa-solid fa-mask"></i> Đổi Mật Danh (Alias)</h3>
+                            <form id="setting-alias-form" onsubmit="handleUpdateAlias(event)">
+                                <div class="form-group">
+                                    <label for="set-alias">Mật danh mới:</label>
+                                    <input type="text" id="set-alias" required placeholder="Nhập mật danh mong muốn..." onblur="checkAliasUnique(this.value, 'set-alias-error')">
+                                    <span class="error-text hidden" id="set-alias-error">Mật danh bị trùng hoặc chứa từ cấm!</span>
+                                </div>
+                                <button type="submit" class="btn btn-primary">Lưu mật danh mới</button>
+                            </form>
+                        </div>
+
+                        <!-- Password change -->
+                        <div class="panel glass">
+                            <h3><i class="fa-solid fa-key"></i> Đổi Mật Khẩu</h3>
+                            <form id="setting-password-form" onsubmit="handleUpdatePassword(event)">
+                                <div class="form-group">
+                                    <label for="set-old-pass">Mật khẩu cũ:</label>
+                                    <input type="password" id="set-old-pass" required placeholder="Nhập mật khẩu đang sử dụng">
+                                </div>
+                                <div class="form-group">
+                                    <label for="set-new-pass">Mật khẩu mới:</label>
+                                    <input type="password" id="set-new-pass" required placeholder="Mật khẩu mới (tối thiểu 6 ký tự)" oninput="checkPasswordStrength(this.value, 'set-strength-meter')">
+                                    <div class="strength-meter" id="set-strength-meter"><span></span></div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="set-confirm-pass">Xác nhận mật khẩu mới:</label>
+                                    <input type="password" id="set-confirm-pass" required placeholder="Xác nhận mật khẩu mới">
+                                </div>
+                                <button type="submit" class="btn btn-primary">Cập nhật mật khẩu</button>
+                            </form>
+                        </div>
+
+                        <!-- Feedback Form -->
+                        <div class="panel glass">
+                            <h3><i class="fa-solid fa-comment-dots"></i> Gửi phản hồi chất lượng ứng dụng</h3>
+                            <form id="setting-feedback-form" onsubmit="handleFeedbackSubmit(event)">
+                                <div class="form-group">
+                                    <label>Đánh giá dịch vụ (1-5 sao):</label>
+                                    <div class="rating-stars-input">
+                                        <input type="radio" id="star5" name="feedback-stars" value="5" checked><label for="star5">★</label>
+                                        <input type="radio" id="star4" name="feedback-stars" value="4"><label for="star4">★</label>
+                                        <input type="radio" id="star3" name="feedback-stars" value="3"><label for="star3">★</label>
+                                        <input type="radio" id="star2" name="feedback-stars" value="2"><label for="star2">★</label>
+                                        <input type="radio" id="star1" name="feedback-stars" value="1"><label for="star1">★</label>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="feedback-content">Đóng góp ý kiến:</label>
+                                    <textarea id="feedback-content" rows="3" placeholder="Góp ý của bạn về giao diện, tính năng..."></textarea>
+                                </div>
+                                <button type="submit" class="btn btn-primary">Gửi đánh giá trực tiếp đến Admin</button>
+                            </form>
+                        </div>
+
+                        <!-- Danger Zone: Delete account -->
+                        <div class="panel glass border-danger">
+                            <h3 class="text-danger"><i class="fa-solid fa-trash-can"></i> Yêu cầu Xóa tài khoản (Soft Delete)</h3>
+                            <p class="hint">Yêu cầu xóa tài khoản sẽ chuyển tài khoản sang trạng thái ẩn. Hệ thống sẽ lưu giữ dữ liệu mềm trong vòng 30 ngày để khôi phục trước khi xóa vĩnh viễn.</p>
+                            <button class="btn btn-danger" onclick="triggerSoftDelete()"><i class="fa-solid fa-circle-xmark"></i> Gửi yêu cầu xóa tài khoản</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 8: STAFF DASHBOARD & REPORT MANAGEMENT -->
+                <section id="staff-dashboard" class="content-section glass hidden">
+                    <div class="section-header">
+                        <h2>Bảng Điều Khiển Cán Bộ Quản Lý Nhà Trường</h2>
+                        <p>Trang dành cho Ban giám hiệu, Giáo viên chủ nhiệm, và Giám thị theo dõi an toàn học đường toàn trường.</p>
+                    </div>
+
+                    <!-- Statistics counters -->
+                    <div class="stat-grid">
+                        <div class="stat-card glass">
+                            <span class="stat-title">Tổng số báo cáo</span>
+                            <span class="stat-value" id="stat-total-reports">0</span>
+                        </div>
+                        <div class="stat-card glass border-danger">
+                            <span class="stat-title">Sự việc khẩn cấp (SOS)</span>
+                            <span class="stat-value text-danger" id="stat-sos-count">0</span>
+                        </div>
+                        <div class="stat-card glass text-warning">
+                            <span class="stat-title">Đang xử lý</span>
+                            <span class="stat-value" id="stat-pending-reports">0</span>
+                        </div>
+                        <div class="stat-card glass text-success">
+                            <span class="stat-title">Đã giải quyết xong</span>
+                            <span class="stat-value" id="stat-resolved-reports">0</span>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-grid" style="margin-top: 20px;">
+                        <div class="grid-left-col">
+                            <div class="panel glass">
+                                <h3><i class="fa-solid fa-list-check"></i> Hoạt động xử lý sự cố gần đây</h3>
+                                <div class="recent-list" id="staff-recent-activities">
+                                    <!-- Dynamic list of history logs -->
+                                </div>
+                            </div>
+                        </div>
+                        <div class="grid-right-col">
+                            <div class="panel glass">
+                                <h3><i class="fa-solid fa-shield-halved"></i> Hành động nhanh</h3>
+                                <div class="action-buttons-grid">
+                                    <button class="btn btn-primary" onclick="showSection('staff-reports-list')"><i class="fa-solid fa-inbox"></i> Hộp thư tố cáo</button>
+                                    <button class="btn btn-secondary" onclick="showSection('staff-moderation')"><i class="fa-solid fa-comments"></i> Duyệt bài diễn đàn</button>
+                                    <button class="btn btn-secondary" onclick="showSection('staff-media')"><i class="fa-solid fa-bullhorn"></i> Đăng truyền thông</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 9: STAFF REPORTS LIST (WITH FILTERS, EXPORT & MAP) -->
+                <section id="staff-reports-list" class="content-section glass hidden">
+                    <div class="section-header">
+                        <h2>Danh Sách Tiếp Nhận & Xử Lý Sự Việc</h2>
+                        <p>Cán bộ quản lý xem thông tin phản ảnh từ học sinh, phân loại cấp độ, theo dõi GPS sự việc SOS và cập nhật nhật ký tiến trình xử lý.</p>
+                    </div>
+
+                    <!-- Filter Options -->
+                    <div class="filter-bar glass">
+                        <div class="filter-group">
+                            <label for="filter-status">Trạng thái:</label>
+                            <select id="filter-status" onchange="applyReportFilters()">
+                                <option value="all">Tất cả</option>
+                                <option value="unprocessed">Chưa xử lý</option>
+                                <option value="processing">Đang xử lý</option>
+                                <option value="resolved">Đã giải quyết</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label for="filter-severity">Mức độ nguy cấp:</label>
+                            <select id="filter-severity" onchange="applyReportFilters()">
+                                <option value="all">Tất cả</option>
+                                <option value="emergency">Khẩn cấp (SOS)</option>
+                                <option value="high">Nghiêm trọng</option>
+                                <option value="normal">Thông thường</option>
+                            </select>
+                        </div>
+                        <div class="filter-actions">
+                            <button class="btn btn-secondary" onclick="exportReportsData()"><i class="fa-solid fa-file-excel"></i> Xuất Excel (CSV)</button>
+                            <button class="btn btn-secondary" onclick="window.print()"><i class="fa-solid fa-print"></i> In danh sách (PDF)</button>
+                        </div>
+                    </div>
+
+                    <div class="reports-split-view">
+                        <!-- Left: reports list -->
+                        <div class="reports-list-panel glass" id="staff-reports-container">
+                            <!-- Dynamic items -->
+                        </div>
+
+                        <!-- Right: selected report details & action logs -->
+                        <div class="report-detail-panel glass" id="staff-report-details-box">
+                            <div class="empty-detail-state">
+                                <i class="fa-regular fa-folder-open"></i>
+                                <p>Chọn một báo cáo từ danh sách bên trái để xem chi tiết và thực hiện xử lý.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 10: STAFF FORUM MODERATION -->
+                <section id="staff-moderation" class="content-section glass hidden">
+                    <div class="section-header">
+                        <h2>Kiểm Duyệt Bài Viết & Bình Luận Diễn Đàn</h2>
+                        <p>Các bài đăng ẩn danh của học sinh bắt buộc phải được kiểm duyệt thủ công trước khi xuất hiện trên bảng tin chung.</p>
+                    </div>
+
+                    <div class="moderation-split">
+                        <div class="panel glass">
+                            <h3><i class="fa-solid fa-message"></i> Danh sách bài viết chờ duyệt</h3>
+                            <div class="moderation-queue" id="moderation-posts-queue">
+                                <!-- Dynamic pending posts -->
+                            </div>
+                        </div>
+
+                        <div class="panel glass">
+                            <h3><i class="fa-solid fa-comment-slash"></i> Các bình luận bị AI Flag tự động</h3>
+                            <p class="hint">Hệ thống AI tự động phát hiện bình luận chứa từ tục tĩu hoặc thô lỗ và đưa vào hàng chờ kiểm duyệt.</p>
+                            <div class="moderation-queue" id="moderation-comments-queue">
+                                <!-- Dynamic flagged comments -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 11: STAFF MEDIA BULLETIN EDITOR -->
+                <section id="staff-media" class="content-section glass hidden">
+                    <div class="section-header">
+                        <h2>Đăng Tải Bài Viết Tuyên Truyền & Cẩm Nang Kỹ Năng</h2>
+                        <p>Đăng các bài viết chính thống của nhà trường, cẩm nang kỹ năng tự bảo vệ mình cho học sinh.</p>
+                    </div>
+
+                    <div class="media-creation-grid">
+                        <form id="media-bulletin-form" onsubmit="handleCreateBulletin(event)">
+                            <div class="form-group">
+                                <label for="bul-title">Tiêu đề bài tuyên truyền:</label>
+                                <input type="text" id="bul-title" required placeholder="Ví dụ: 5 Kỹ năng tự vệ khi bị cô lập trên không gian mạng">
+                            </div>
+                            <div class="form-group">
+                                <label for="bul-category">Chuyên mục:</label>
+                                <select id="bul-category">
+                                    <option value="skills">Cẩm nang kỹ năng sống</option>
+                                    <option value="laws">Pháp luật & Nhà trường</option>
+                                    <option value="positive">Câu chuyện tích cực</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="bul-content">Nội dung tuyên truyền:</label>
+                                <textarea id="bul-content" rows="8" required placeholder="Nhập nội dung bài viết..."></textarea>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label><i class="fa-solid fa-paperclip"></i> Tài liệu đính kèm (PDF, Infographic PNG)</label>
+                                <input type="file" id="bul-file-input">
+                            </div>
+
+                            <div class="form-actions">
+                                <button type="button" class="btn btn-secondary" onclick="previewBulletin()"><i class="fa-solid fa-eye"></i> Xem trước</button>
+                                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-upload"></i> Đăng tải bài viết</button>
+                            </div>
+                        </form>
+
+                        <div class="bulletin-preview-panel glass" id="bulletin-preview-box">
+                            <h4>Bản xem trước giao diện học sinh</h4>
+                            <div class="preview-output" id="bulletin-preview-output">
+                                <p class="empty-list">Bấm "Xem trước" để hiển thị bản nháp bài viết.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 12: PSYCHOLOGIST CALENDAR & BOOKINGS -->
+                <section id="psy-dashboard" class="content-section glass hidden">
+                    <div class="section-header">
+                        <h2>Trang Làm Việc Chuyên Gia Tâm Lý Học Đường</h2>
+                        <p>Đồng bộ lịch cá nhân tự động, theo dõi các ca tham vấn đã được học sinh đăng ký.</p>
+                    </div>
+
+                    <div class="psy-dashboard-grid">
+                        <div class="panel glass">
+                            <h3><i class="fa-solid fa-calendar-days"></i> Lịch hẹn tư vấn của tôi</h3>
+                            <div class="bookings-list" id="psy-bookings-container">
+                                <!-- Dynamic bookings list -->
+                            </div>
+                        </div>
+
+                        <div class="panel glass">
+                            <h3><i class="fa-solid fa-clock"></i> Quản lý khung giờ trống của chuyên gia</h3>
+                            <p class="hint">Cấu hình các khoảng thời gian rảnh để học sinh có thể thấy và đặt hẹn.</p>
+                            <div class="slot-management-list" id="psy-slots-manage">
+                                <!-- List of existing time slots to toggle availability -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 13: PSYCHOLOGIST SECURE CHATROOM -->
+                <section id="psy-chat" class="content-section glass hidden">
+                    <div class="section-header">
+                        <h2>Phòng Chat Tư Vấn Trị Liệu Trực Tuyến</h2>
+                        <p>Kết nối và tư vấn ẩn danh với học sinh trong thời gian thực. Đảm bảo bảo mật đầu cuối.</p>
+                    </div>
+
+                    <div class="psy-chat-split">
+                        <!-- Session selector list -->
+                        <div class="psy-chat-sessions glass" id="psy-chat-sessions-list">
+                            <!-- Dynamic counseling sessions -->
+                        </div>
+
+                        <!-- Private Chat interface -->
+                        <div class="psy-chat-window glass" id="psy-chat-window-box">
+                            <div class="empty-detail-state">
+                                <i class="fa-solid fa-comment-medical"></i>
+                                <p>Hãy chọn một cuộc hội thoại từ danh sách bên trái để bắt đầu buổi tư vấn.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 14: PSYCHOLOGIST FEEDBACK REVIEW -->
+                <section id="psy-feedback" class="content-section glass hidden">
+                    <div class="section-header">
+                        <h2>Đánh Giá Từ Học Sinh & Phản Hồi</h2>
+                        <p>Xem điểm số đánh giá trung bình và các nhận xét ẩn danh của học sinh sau các ca hỗ trợ.</p>
+                    </div>
+
+                    <div class="feedback-stats-row">
+                        <div class="feedback-score-card glass">
+                            <h3>Điểm đánh giá trung bình</h3>
+                            <span class="big-score" id="psy-average-score">4.8</span>
+                            <div class="stars-display" id="psy-average-stars">★★★★★</div>
+                            <span class="rating-count" id="psy-rating-count">(12 đánh giá)</span>
+                        </div>
+
+                        <div class="feedback-details-list glass">
+                            <h3>Nhận xét ẩn danh chi tiết</h3>
+                            <div class="feedback-messages-list" id="psy-feedback-messages">
+                                <!-- Dynamic comments -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 15: PARENT DASHBOARD & LINKAGE -->
+                <section id="parent-dashboard" class="content-section glass hidden">
+                    <div class="section-header">
+                        <h2>Giám Sát & Đồng Hành Cùng Con (Dành Cho Phụ Huynh)</h2>
+                        <p>Phụ huynh nhận cảnh báo khẩn cấp (SOS), giám sát tình trạng an toàn và kết nối tài khoản.</p>
+                    </div>
+
+                    <div class="parent-grid" id="parent-main-dashboard-grid">
+                        <div class="grid-left-col">
+                            <!-- Safety panel -->
+                            <div class="panel glass card-safety-status">
+                                <h3><i class="fa-solid fa-shield-cat"></i> Trạng thái hiện tại của con</h3>
+                                <div id="parent-child-status-display" class="child-status-large safe">
+                                    <i class="fa-solid fa-face-smile"></i>
+                                    <span>CON AN TOÀN</span>
+                                </div>
+                                <div class="child-info-mini">
+                                    <p><strong>Học sinh:</strong> <span id="parent-child-name">Chưa liên kết</span></p>
+                                    <p><strong>Mã học sinh:</strong> <span id="parent-child-code">--</span></p>
+                                    <p><strong>Lần cập nhật cuối:</strong> <span id="parent-last-update">--:--</span></p>
+                                </div>
+                            </div>
+
+                            <!-- SOS alarm warning -->
+                            <div class="panel glass bg-danger-gradient hidden" id="parent-sos-alert-box">
+                                <h3><i class="fa-solid fa-triangle-exclamation fa-fade"></i> PHÁT HIỆN SỰ CỐ SOS KHẨN CẤP!</h3>
+                                <p>Con bạn vừa phát tín hiệu SOS trên hệ thống. Tọa độ GPS định vị hiện tại:</p>
+                                <div class="gps-coordinates-display">
+                                    <span id="parent-sos-gps-coords">Vĩ độ: 21.0285, Kinh độ: 105.8542</span>
+                                    <a id="parent-gps-map-link" href="#" target="_blank" class="btn btn-secondary btn-sm"><i class="fa-solid fa-map-location-dot"></i> Xem trên Google Maps</a>
+                                </div>
+                                <p class="alert-time">Thời điểm phát: <span id="parent-sos-time">--:--:--</span></p>
+                            </div>
+
+                            <!-- History of consultation appointments -->
+                            <div class="panel glass">
+                                <h3><i class="fa-solid fa-calendar-check"></i> Nhật ký lịch tư vấn tâm lý của con</h3>
+                                <p class="hint">Nội dung cuộc chat được bảo mật tuyệt đối, phụ huynh chỉ xem ngày giờ và trạng thái lịch hẹn.</p>
+                                <div class="bookings-history" id="parent-child-bookings-list">
+                                    <p class="empty-list">Chưa có thông tin đặt lịch hẹn.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right link section -->
+                        <div class="grid-right-col">
+                            <div class="panel glass" id="parent-connect-box">
+                                <h3><i class="fa-solid fa-link"></i> Kết nối tài khoản của con</h3>
+                                <p>Nhập mã liên kết nhận được từ tài khoản học sinh của con để tiến hành đồng hành.</p>
+                                <form id="parent-link-form" onsubmit="handleParentLinkChild(event)">
+                                    <div class="form-group">
+                                        <label for="parent-link-code-input">Mã liên kết học sinh:</label>
+                                        <input type="text" id="parent-link-code-input" required placeholder="Nhập mã ví dụ: SAFE-xxxx-xxxx">
+                                    </div>
+                                    <button type="submit" class="btn btn-primary btn-block">Kết nối ngay</button>
+                                </form>
+                            </div>
+                            
+                            <div class="panel glass">
+                                <h3><i class="fa-solid fa-circle-question"></i> Hướng dẫn Phụ huynh</h3>
+                                <ul class="parent-guide-list">
+                                    <li>Nhận thông báo tức thì trên điện thoại khi con nhấn nút SOS hoặc gửi tố cáo khẩn cấp.</li>
+                                    <li>Hỗ trợ con đặt lịch hẹn với Chuyên gia tâm lý nếu con gặp vấn đề lo âu.</li>
+                                    <li>Nội dung đối thoại của con với nhà trường được bảo mật để tôn trọng quyền riêng tư.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 16: ADMIN / DEVELOPER PANEL & TEST SUITE -->
+                <section id="admin-dashboard" class="content-section glass hidden">
+                    <div class="section-header">
+                        <h2>Dashboard Quản Trị Viên & Đội Ngũ Phát Triển</h2>
+                        <p>Tiếp nhận góp ý, lỗi kỹ thuật, xem xét đánh giá dịch vụ và theo dõi tiến độ bảo trì.</p>
+                    </div>
+
+                    <div class="admin-grid">
+                        <!-- Dev Feedbacks / Bug list -->
+                        <div class="panel glass">
+                            <h3><i class="fa-solid fa-bug"></i> Danh sách báo cáo lỗi & Ý kiến người dùng</h3>
+                            <div class="bug-list-table-wrapper">
+                                <table class="admin-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Mã</th>
+                                            <th>Người gửi</th>
+                                            <th>Nội dung / Lỗi phản ánh</th>
+                                            <th>Mức độ</th>
+                                            <th>Nhân viên phụ trách</th>
+                                            <th>Trạng thái</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="admin-bugs-table-body">
+                                        <!-- Dynamic bug report rows -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- System testing center -->
+                        <div class="panel glass">
+                            <h3><i class="fa-solid fa-vial"></i> Automated System Test Suite</h3>
+                            <p class="hint">Bảng kiểm thử nhanh tích hợp các chức năng cốt lõi theo tiêu chí chấp nhận.</p>
+                            <div class="test-suite-controls">
+                                <button class="btn btn-primary" onclick="runAutomatedTests()"><i class="fa-solid fa-play"></i> Chạy Kiểm Thử Hệ Thống</button>
+                            </div>
+                            <div class="test-results-log" id="test-suite-results">
+                                <p class="empty-list">Chưa chạy kiểm thử. Nhấn nút để bắt đầu.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+
+            <!-- SECTION 17: AUTOMATED SYSTEM MONITORING & AI ENGINE STATE (Sticky Footer Panel) -->
+            <footer class="ai-monitoring-panel glass">
+                <div class="ai-panel-header" onclick="toggleAIPanelBody()">
+                    <div class="ai-status-indicator">
+                        <span class="pulse-green"></span>
+                        <h4>HỆ THỐNG GIÁM SÁT AI TỰ ĐỘNG (ĐANG CHẠY...)</h4>
+                    </div>
+                    <div class="ai-metrics-quick">
+                        <span>Lọc từ cấm: <strong id="ai-stat-moderated">Đang chạy</strong></span> | 
+                        <span>Độ ưu tiên chatbot: <strong id="ai-stat-chatpriority">Tự động</strong></span>
+                    </div>
+                    <i class="fa-solid fa-chevron-up" id="ai-toggle-arrow"></i>
+                </div>
+                <div class="ai-panel-body hidden" id="ai-panel-body-content">
+                    <div class="ai-console-grid">
+                        <div class="console-column">
+                            <h5><i class="fa-solid fa-terminal"></i> Log xử lý thời gian thực của AI</h5>
+                            <div class="console-log-box" id="ai-console-logs">
+                                <div class="log-line text-muted">[SYSTEM] AI Engine đã sẵn sàng.</div>
+                            </div>
+                        </div>
+                        <div class="console-column">
+                            <h5><i class="fa-solid fa-shield-virus"></i> Từ khóa độc hại bị chặn (Cờ Flag)</h5>
+                            <ul class="forbidden-keywords-flagged" id="ai-flagged-keywords-list">
+                                <!-- Dynamic flags -->
+                            </ul>
+                        </div>
+                        <div class="console-column">
+                            <h5><i class="fa-solid fa-hourglass-start"></i> Trạng thái Soft-Delete (30 Ngày)</h5>
+                            <div class="soft-delete-list" id="ai-soft-delete-list">
+                                <p class="empty-list">Không có tài khoản nào trong hàng chờ xóa mềm.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </footer>
+        </main>
+    </div>
+
+    <!-- Custom JS App -->
+    <script src="app.js"></script>
+</body>
+</html>
