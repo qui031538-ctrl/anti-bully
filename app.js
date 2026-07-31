@@ -154,12 +154,14 @@ function checkActiveSession() {
     if (sessionUser) {
         state.currentUser = sessionUser;
         state.currentRole = sessionUser.role;
-        document.getElementById("global-role-select").value = sessionUser.role;
+        const roleSelect = document.getElementById("global-role-select");
+        if (roleSelect) roleSelect.value = sessionUser.role;
     } else {
         // Mặc định là guest nếu không có session
         state.currentUser = null;
         state.currentRole = "guest";
-        document.getElementById("global-role-select").value = "guest";
+        const roleSelect = document.getElementById("global-role-select");
+        if (roleSelect) roleSelect.value = "guest";
     }
 }
 
@@ -260,14 +262,46 @@ function showSection(sectionId, optTab = "") {
         renderPsyFeedback();
     }
 
+    // ─── Ẩn/hiện thanh tìm kiếm theo section ───
+    // Chỉ hiện ở các trang có nội dung dạng danh sách / diễn đàn / dashboard
+    const SEARCH_ALLOWED_SECTIONS = [
+        "student-dashboard",
+        "student-forum",
+        "student-report",
+        "staff-dashboard",
+        "staff-reports-list",
+        "staff-moderation",
+        "staff-broadcast",
+        "psy-dashboard",
+        "psy-feedback",
+        "parent-dashboard",
+        "admin-dashboard",
+        "admin-users"
+    ];
+    const searchBar = document.getElementById("header-search-bar");
+    if (searchBar) {
+        if (SEARCH_ALLOWED_SECTIONS.includes(sectionId)) {
+            searchBar.classList.remove("hidden");
+        } else {
+            searchBar.classList.add("hidden");
+            // Xóa kết quả tìm kiếm cũ khi ẩn
+            const searchInput = document.getElementById("global-search");
+            if (searchInput) searchInput.value = "";
+            const suggestions = document.getElementById("search-suggestions");
+            if (suggestions) suggestions.classList.add("hidden");
+        }
+    }
+
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+
 
 function logoutUserWithoutToast() {
     state.currentUser = null;
     state.currentRole = "guest";
     localStorage.removeItem("s_safe_current_user");
-    document.getElementById("global-role-select").value = "guest";
+    const roleSelect = document.getElementById("global-role-select");
+    if (roleSelect) roleSelect.value = "guest";
     renderUI();
 }
 
@@ -317,7 +351,8 @@ function onRoleChange(role) {
     showToast(`Hãy nhập mật khẩu cho tài khoản ${demoName} (Mật khẩu mặc định: Password123) để đăng nhập!`, "info");
     
     // Giữ dropdown hiển thị ở vị trí Khách cho tới khi đăng nhập thành công
-    document.getElementById("global-role-select").value = "guest";
+    const roleSelect = document.getElementById("global-role-select");
+    if (roleSelect) roleSelect.value = "guest";
 }
 
 // Hỗ trợ switch role từ popup SOS
@@ -378,7 +413,8 @@ function handleLogin(e) {
         state.currentUser = user;
         state.currentRole = user.role;
         localStorage.setItem("s_safe_current_user", JSON.stringify(user));
-        document.getElementById("global-role-select").value = user.role;
+        const roleSelect = document.getElementById("global-role-select");
+        if (roleSelect) roleSelect.value = user.role;
         showToast(`Đăng nhập thành công! Xin chào ${user.name}`, "success");
         logAIEngine(`[AUTH] Người dùng ${user.name} đăng nhập thành công.`);
         renderUI();
@@ -512,7 +548,8 @@ function logoutUser() {
     state.currentUser = null;
     state.currentRole = "guest";
     localStorage.removeItem("s_safe_current_user");
-    document.getElementById("global-role-select").value = "guest";
+    const roleSelect = document.getElementById("global-role-select");
+    if (roleSelect) roleSelect.value = "guest";
     showToast("Đã đăng xuất tài khoản an toàn.", "info");
     renderUI();
 }
@@ -958,25 +995,47 @@ let currentForumFilter = "all";
 
 function renderForum() {
     const list = document.getElementById("forum-posts-container");
+    if (!list) return;
     list.innerHTML = "";
 
     // Thiết lập hiển thị mật danh của học sinh trên khung đăng bài
     const aliasDisplay = document.getElementById("forum-alias-display");
     const avatarPreview = document.getElementById("forum-avatar-preview");
     if (state.currentUser) {
-        aliasDisplay.textContent = state.currentUser.alias || "Học sinh ẩn danh";
-        avatarPreview.textContent = (state.currentUser.alias || "H").charAt(0);
+        if (aliasDisplay) aliasDisplay.textContent = state.currentUser.alias || "Học sinh ẩn danh";
+        if (avatarPreview) avatarPreview.textContent = (state.currentUser.alias || "H").charAt(0);
     }
 
+    // Tự động gộp bulletins vào danh sách posts nếu chưa có trong state.posts
+    const existingPostTitles = new Set(state.posts.map(p => (p.title || "").toLowerCase()));
+    (state.bulletins || []).forEach(b => {
+        if (!existingPostTitles.has((b.title || "").toLowerCase())) {
+            state.posts.unshift({
+                id: b.id || `post-bul-${Date.now()}`,
+                title: b.title,
+                content: b.content,
+                authorAlias: `${b.author || "Nhà trường"} 📢`,
+                category: b.category || "skills",
+                likes: 15,
+                likedBy: [],
+                comments: [],
+                status: "approved",
+                date: b.date || getCurrentDateTimeString(),
+                isOfficial: true,
+                file: b.file
+            });
+        }
+    });
+
     const filtered = state.posts.filter(p => {
-        if (p.status !== "approved" && state.currentRole !== "staff") return false; // Chỉ hiển thị bài đã duyệt
+        if (p.status !== "approved" && state.currentRole !== "staff" && state.currentRole !== "admin") return false; // Chỉ hiển thị bài đã duyệt
         if (currentForumFilter === "approved") return p.status === "approved";
-        if (currentForumFilter === "positive") return p.category === "positive" || p.category === "skills";
+        if (currentForumFilter === "positive") return p.category === "positive" || p.category === "skills" || p.category === "laws" || p.isOfficial;
         return true;
     });
 
     if (filtered.length === 0) {
-        list.innerHTML = `<p class="empty-list">Không có bài đăng nào.</p>`;
+        list.innerHTML = `<p class="empty-list">Không có bài đăng nào trong chuyên mục này.</p>`;
         return;
     }
 
@@ -985,9 +1044,9 @@ function renderForum() {
         postCard.className = "forum-post glass";
         
         const isLiked = p.likedBy && state.currentUser && p.likedBy.includes(state.currentUser.id);
-        const commentsHtml = p.comments.map(c => `
+        const commentsHtml = (p.comments || []).map(c => `
             <div class="comment-item">
-                <div class="profile-avatar" style="width:24px; height:24px; font-size:10px;">${c.user.charAt(0)}</div>
+                <div class="profile-avatar" style="width:24px; height:24px; font-size:10px;">${(c.user || 'U').charAt(0)}</div>
                 <div class="comment-content-box">
                     <div class="comment-user-name">${c.user}</div>
                     <div class="comment-text">${c.text}</div>
@@ -995,32 +1054,54 @@ function renderForum() {
             </div>
         `).join("");
 
+        let categoryBadge = "Tâm sự học sinh";
+        let badgeClass = "badge-info";
+        if (p.isOfficial || p.category === "skills") {
+            categoryBadge = "Cẩm nang kỹ năng 📘";
+            badgeClass = "badge-success";
+        } else if (p.category === "laws") {
+            categoryBadge = "Luật pháp & An toàn ⚖️";
+            badgeClass = "badge-warning";
+        } else if (p.category === "positive") {
+            categoryBadge = "Tuyên truyền tích cực 🌟";
+            badgeClass = "badge-success";
+        }
+
+        const fileHtml = p.file ? `
+            <div class="post-attachment" style="margin-top:10px; padding:8px 12px; background:rgba(124,58,237,0.08); border-radius:8px; font-size:12px; color:var(--primary-color);">
+                <i class="fa-solid fa-file-arrow-down"></i> Tệp đính kèm: <strong>${p.file}</strong>
+            </div>
+        ` : '';
+
         postCard.innerHTML = `
             <div class="post-header">
                 <div class="post-user-info">
-                    <div class="profile-avatar">${p.authorAlias.charAt(0)}</div>
+                    <div class="profile-avatar" style="${p.isOfficial ? 'background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)); font-weight:bold;' : ''}">
+                        ${p.authorAlias ? p.authorAlias.charAt(0) : 'N'}
+                    </div>
                     <div class="post-user-details">
-                        <h4>${p.authorAlias}</h4>
+                        <h4>${p.authorAlias} ${p.isOfficial ? '<i class="fa-solid fa-circle-check" style="color:var(--primary-color); font-size:12px;" title="Xác minh Ban Giám Hiệu / Truyền thông"></i>' : ''}</h4>
                         <span>${p.date}</span>
                     </div>
                 </div>
-                <span class="post-badge badge-success">${p.category === "positive" ? "Tuyên truyền" : "Tâm sự học sinh"}</span>
+                <span class="post-badge ${badgeClass}">${categoryBadge}</span>
             </div>
             <div class="post-content">
                 <h3>${p.title}</h3>
-                <p>${p.content}</p>
+                <p style="white-space: pre-line;">${p.content}</p>
+                ${fileHtml}
             </div>
             <div class="post-interactions">
                 <button class="interaction-btn ${isLiked ? 'liked' : ''}" onclick="toggleLikePost('${p.id}')">
-                    <i class="fa-${isLiked ? 'solid' : 'regular'} fa-heart"></i> <span id="like-count-${p.id}">${p.likes}</span> Thả tim
+                    <i class="fa-${isLiked ? 'solid' : 'regular'} fa-heart"></i> <span id="like-count-${p.id}">${p.likes || 0}</span> Thả tim
                 </button>
                 <button class="interaction-btn" onclick="toggleCommentsDisplay('${p.id}')">
-                    <i class="fa-regular fa-comment"></i> ${p.comments.length} Bình luận
+                    <i class="fa-regular fa-comment"></i> ${(p.comments || []).length} Bình luận
                 </button>
             </div>
             <div class="comments-section hidden" id="comments-box-${p.id}">
                 <div class="comments-list" id="comments-list-${p.id}">
-                    ${commentsHtml}
+                    ${commentsHtml.length > 0 ? commentsHtml : '<p class="empty-list" style="padding:10px 0; font-size:12px;">Chưa có bình luận nào. Hãy là người đầu tiên đóng góp ý kiến!</p>'}
                 </div>
                 <form class="comment-input-box" onsubmit="handleCommentSubmit(event, '${p.id}')">
                     <input type="text" placeholder="Viết bình luận công khai..." required>
@@ -1038,7 +1119,9 @@ function renderForum() {
 function filterForumPosts(tab) {
     currentForumFilter = tab;
     document.querySelectorAll(".forum-tab").forEach(btn => btn.classList.remove("active"));
-    event.target.classList.add("active");
+    if (event && event.target) {
+        event.target.classList.add("active");
+    }
     renderForum();
 }
 
@@ -1181,44 +1264,224 @@ function renderTrendingKeywords() {
         item.className = "trending-item";
         item.innerHTML = `<i class="fa-solid fa-arrow-trend-up"></i> ${kw}`;
         item.onclick = () => {
-            document.getElementById("global-search").value = kw;
+            const input = document.getElementById("global-search");
+            if (input) input.value = kw;
             onGlobalSearch(kw);
         };
         list.appendChild(item);
     });
 }
 
+// --- BẢO MẬT & XEM MẬT KHẨU (PASSWORD TOGGLE) ---
+function togglePasswordVisibility(inputId, btn) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    const icon = btn.querySelector("i");
+    if (input.type === "password") {
+        input.type = "text";
+        if (icon) icon.className = "fa-regular fa-eye-slash";
+        btn.setAttribute("title", "Ẩn mật khẩu");
+    } else {
+        input.type = "password";
+        if (icon) icon.className = "fa-regular fa-eye";
+        btn.setAttribute("title", "Hiện mật khẩu");
+    }
+}
+
+// --- TÌM KIẾM THÔNG MINH TOÀN HỆ THỐNG & CHUYỂN HƯỚNG TRỰC TIẾP ---
+const SYSTEM_SEARCH_DIRECTORIES = [
+    { title: "SOS Khẩn Cấp - Báo động bạo lực khẩn", section: "student-report", type: "Chức năng Khẩn cấp", icon: "fa-solid fa-triangle-exclamation" },
+    { title: "Gửi tố cáo bạo lực học đường & Quay video bằng chứng", section: "student-report", type: "Gửi Tố Cáo", icon: "fa-solid fa-paper-plane" },
+    { title: "Diễn đàn thảo luận ẩn danh học sinh", section: "student-forum", type: "Diễn đàn", icon: "fa-solid fa-comments" },
+    { title: "Cẩm nang 5 bước phòng chống bạo lực mạng", section: "student-forum", type: "Cẩm nang", icon: "fa-solid fa-book-open" },
+    { title: "Tuyên truyền Luật An ninh mạng & Bạo lực học đường", section: "student-forum", type: "Pháp luật", icon: "fa-solid fa-gavel" },
+    { title: "Tư vấn tâm lý & Chatbot AI hỗ trợ 24/7", section: "student-counseling", type: "Tư vấn", icon: "fa-solid fa-user-doctor" },
+    { title: "Liên kết tài khoản Phụ huynh học sinh", section: "student-parent", type: "Gia đình", icon: "fa-solid fa-users-rectangle" },
+    { title: "Đổi mật khẩu & Cài đặt thông tin tài khoản", section: "student-settings", type: "Cài đặt", icon: "fa-solid fa-gear" },
+    { title: "Khôi phục tài khoản đã xóa / Quên mật khẩu", section: "auth-section", type: "Hệ thống", icon: "fa-solid fa-rotate-left" },
+    { title: "Danh sách hồ sơ tố cáo đã nhận (Cán bộ)", section: "staff-reports-list", type: "Cán bộ", icon: "fa-solid fa-folder-open" },
+    { title: "Kiểm duyệt bài viết diễn đàn (Cán bộ)", section: "staff-moderation", type: "Cán bộ", icon: "fa-solid fa-list-check" },
+    { title: "Đăng bài truyền thông & Cẩm nang (Nhà trường)", section: "staff-broadcast", type: "Cán bộ", icon: "fa-solid fa-bullhorn" },
+    { title: "Bảng điều khiển & Lịch hẹn tư vấn (Chuyên gia tâm lý)", section: "psy-dashboard", type: "Tâm lý", icon: "fa-solid fa-calendar-check" },
+    { title: "Quản lý người dùng & Khôi phục tài khoản (Admin)", section: "admin-users", type: "Quản trị", icon: "fa-solid fa-users-gear" }
+];
+
+function removeVietnameseAccents(str) {
+    return (str || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/g, "d").replace(/Đ/g, "D")
+        .toLowerCase();
+}
+
 function onGlobalSearch(query) {
     const suggestions = document.getElementById("search-suggestions");
-    if (!query) {
-        suggestions.classList.add("hidden");
+    const clearBtn = document.getElementById("search-clear-btn");
+    
+    const trimmed = (query || "").trim();
+    if (clearBtn) {
+        if (trimmed) clearBtn.classList.remove("hidden");
+        else clearBtn.classList.add("hidden");
+    }
+
+    if (!trimmed) {
+        if (suggestions) suggestions.classList.add("hidden");
         return;
     }
 
     const start = performance.now();
-    
-    // Tìm các gợi ý khớp trong cẩm nang / tin tức / từ khóa hot
-    const matches = TRENDING_KEYWORDS.concat(state.bulletins.map(b => b.title))
-        .filter(item => item.toLowerCase().includes(query.toLowerCase()))
-        .slice(0, 5);
+    const searchKey = removeVietnameseAccents(trimmed);
+
+    // Thu thập tất cả các kết quả phù hợp từ Hệ thống, Bài viết Diễn đàn và Cẩm nang
+    let items = [];
+
+    // 1. Chức năng hệ thống
+    SYSTEM_SEARCH_DIRECTORIES.forEach(dir => {
+        if (removeVietnameseAccents(dir.title).includes(searchKey)) {
+            items.push({
+                title: dir.title,
+                section: dir.section,
+                type: dir.type,
+                icon: dir.icon,
+                postId: ""
+            });
+        }
+    });
+
+    // 2. Bài viết Diễn đàn & Cẩm nang
+    (state.posts || []).forEach(p => {
+        if (removeVietnameseAccents(p.title || "").includes(searchKey) || removeVietnameseAccents(p.content || "").includes(searchKey)) {
+            items.push({
+                title: p.title,
+                section: "student-forum",
+                type: p.isOfficial ? "Cẩm nang Kỹ năng" : "Bài viết Diễn đàn",
+                icon: p.isOfficial ? "fa-solid fa-book-bookmark" : "fa-regular fa-newspaper",
+                postId: p.id
+            });
+        }
+    });
+
+    // 3. Cẩm nang bulletins
+    (state.bulletins || []).forEach(b => {
+        if (removeVietnameseAccents(b.title || "").includes(searchKey) || removeVietnameseAccents(b.content || "").includes(searchKey)) {
+            if (!items.some(it => it.title === b.title)) {
+                items.push({
+                    title: b.title,
+                    section: "student-forum",
+                    type: "Cẩm nang Truyền thông",
+                    icon: "fa-solid fa-shield-cat",
+                    postId: b.id
+                });
+            }
+        }
+    });
+
+    // Giới hạn tràn xuống tối đa 20 kết quả
+    const matches = items.slice(0, 20);
 
     const end = performance.now();
     const searchTimeMs = (end - start).toFixed(2);
 
-    suggestions.innerHTML = `
-        <div class="suggestions-header">Gợi ý tìm kiếm (Phản hồi trong ${searchTimeMs}ms)</div>
-        ${matches.map(m => `<div class="suggestion-item" onclick="selectSuggestion('${m}')">${m}</div>`).join("")}
-    `;
+    if (!suggestions) return;
+
+    if (matches.length === 0) {
+        suggestions.innerHTML = `
+            <div class="suggestions-header">
+                <span>GỢI Ý TÌM KIẾM (0 KẾT QUẢ)</span>
+                <span>${searchTimeMs}ms</span>
+            </div>
+            <div class="suggestion-item no-match">
+                <i class="fa-solid fa-circle-info item-icon"></i>
+                <span class="item-text">Không tìm thấy kết quả phù hợp cho "${escapeHTML(trimmed)}"</span>
+            </div>
+            <div class="suggestions-footer">Thử tìm kiếm với các từ khóa: SOS, Tố cáo, Cẩm nang, Tư vấn...</div>
+        `;
+    } else {
+        const itemsHtml = matches.map(item => {
+            const escapedTitle = escapeHTML(item.title);
+            let highlightedText = escapedTitle;
+            try {
+                const regex = new RegExp(`(${trimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, "gi");
+                highlightedText = escapedTitle.replace(regex, "<mark>$1</mark>");
+            } catch(err) {}
+            
+            return `
+                <div class="suggestion-item" onclick="navigateToSearchResult('${escapedTitle.replace(/'/g, "\\'")}', '${item.section}', '${item.postId}')">
+                    <i class="${item.icon} item-icon"></i>
+                    <div class="suggestion-info">
+                        <span class="item-text">${highlightedText}</span>
+                        <span class="item-category-badge">${item.type}</span>
+                    </div>
+                    <i class="fa-solid fa-arrow-right-long action-icon"></i>
+                </div>
+            `;
+        }).join("");
+
+        suggestions.innerHTML = `
+            <div class="suggestions-header">
+                <span>KẾT QUẢ TÌM KIẾM (${matches.length} KẾT QUẢ)</span>
+                <span>Phản hồi ${searchTimeMs}ms</span>
+            </div>
+            ${itemsHtml}
+            <div class="suggestions-footer">Ấn vào kết quả bất kỳ để tới thẳng trang đó</div>
+        `;
+    }
+    
     suggestions.classList.remove("hidden");
 }
 
-function selectSuggestion(val) {
-    document.getElementById("global-search").value = val;
-    document.getElementById("search-suggestions").classList.add("hidden");
+function navigateToSearchResult(title, sectionId, postId) {
+    const input = document.getElementById("global-search");
+    if (input) input.value = title;
     
-    // Nếu ở Tab Diễn đàn hoặc Tin tức thì lọc kết quả tương ứng
-    showToast(`Đã tìm kiếm từ khóa: "${val}"`, "info");
+    const suggestions = document.getElementById("search-suggestions");
+    if (suggestions) suggestions.classList.add("hidden");
+
+    // 1. Chuyển sang section tương ứng
+    if (sectionId) {
+        showSection(sectionId);
+    }
+
+    // 2. Nếu có postId, cuộn mượt tới bài viết đó
+    if (postId) {
+        setTimeout(() => {
+            const postCard = document.getElementById(postId);
+            if (postCard) {
+                postCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                postCard.classList.add("highlight-post-flash");
+                setTimeout(() => postCard.classList.remove("highlight-post-flash"), 2500);
+            }
+        }, 300);
+    }
+
+    showToast(`🎯 Đã chuyển tới: "${title}"`, "success");
 }
+
+function selectSuggestion(val) {
+    navigateToSearchResult(val, "student-forum", "");
+}
+
+function clearGlobalSearch() {
+    const input = document.getElementById("global-search");
+    if (input) {
+        input.value = "";
+        input.focus();
+    }
+    const clearBtn = document.getElementById("search-clear-btn");
+    if (clearBtn) clearBtn.classList.add("hidden");
+
+    const suggestions = document.getElementById("search-suggestions");
+    if (suggestions) suggestions.classList.add("hidden");
+}
+
+// Lắng nghe sự kiện click ngoài khung tìm kiếm để ẩn gợi ý
+document.addEventListener("click", function(e) {
+    const searchBar = document.getElementById("header-search-bar");
+    const suggestions = document.getElementById("search-suggestions");
+    if (searchBar && suggestions && !searchBar.contains(e.target)) {
+        suggestions.classList.add("hidden");
+    }
+});
 
 // --- LOGIC TƯ VẤN (COUNSELING & CHATBOT AI) ---
 let activeCounselingTab = "chatbot";
@@ -2107,25 +2370,47 @@ function handleCreateBulletin(e) {
         fileName = fileEl.files[0].name;
     }
 
+    const authorName = state.currentUser ? state.currentUser.name : "Ban Truyền thông (Nhà trường)";
+    const dateStr = getCurrentDateTimeString();
+
     const newBul = {
         id: `BUL-${Date.now()}`,
         title: title,
         category: category,
         content: content,
-        author: state.currentUser ? state.currentUser.name : "Ban Truyền thông",
-        date: getCurrentDateTimeString(),
+        author: authorName,
+        date: dateStr,
         file: fileName
     };
 
     state.bulletins.unshift(newBul);
+
+    // Tự động xuất bản bài viết sang Diễn Đàn & Cẩm nang kỹ năng sống cho Học sinh & Mọi người
+    const newPost = {
+        id: `post-bul-${Date.now()}`,
+        title: title,
+        content: content,
+        authorAlias: `${authorName} 📢`,
+        category: category,
+        likes: 0,
+        likedBy: [],
+        comments: [],
+        status: "approved",
+        date: dateStr,
+        isOfficial: true,
+        file: fileName
+    };
+
+    state.posts.unshift(newPost);
     saveDatabase();
 
     e.target.reset();
     document.getElementById("bulletin-preview-output").innerHTML = `<p class="empty-list">Bấm "Xem trước" để hiển thị bản nháp bài viết.</p>`;
-    showToast("Đăng tải tài liệu truyền thông an toàn thành công!", "success");
-    logAIEngine(`[MEDIA] Truyền thông đăng tải bài viết mới: "${title}".`);
+    showToast("Đăng tải Cẩm nang thành công! Bài viết đã xuất bản tới toàn bộ Học sinh.", "success");
+    logAIEngine(`[MEDIA] Truyền thông xuất bản bài mới: "${title}".`);
     
     renderStaffDashboard();
+    renderForum();
 }
 
 // --- LOGIC CHUYÊN GIA TÂM LÝ (PSYCHOLOGIST DASHBOARD) ---
