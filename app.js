@@ -219,6 +219,9 @@ function renderUI() {
         renderAdminDashboard();
     }
 
+    // Cập nhật lại danh sách thông báo theo đúng vai trò hiện tại
+    updateNotificationBadge();
+
     // Cập nhật log AI thời gian thực
     updateAIConsoles();
 }
@@ -260,6 +263,10 @@ function showSection(sectionId, optTab = "") {
         renderPsyChatInterface();
     } else if (sectionId === "psy-feedback") {
         renderPsyFeedback();
+    } else if (sectionId === "admin-feedback") {
+        renderAdminFeedback();
+    } else if (sectionId === "admin-users") {
+        renderAdminUsers();
     }
 
     // ─── Ẩn/hiện thanh tìm kiếm theo section ───
@@ -688,6 +695,14 @@ function completeSOSActivation(lat, lng) {
 }
 
 function triggerGlobalSiren(studentName, lat, lng) {
+    // Cảnh báo SOS màu đỏ CHỈ hiển thị cho Cán bộ / Hiệu trưởng / Giám thị / Chuyên gia / Admin / Phụ huynh
+    const isStaffOrTeacher = state.currentRole === "staff" || state.currentRole === "admin" || state.currentRole === "psychologist" || state.currentRole === "parent";
+    
+    if (!isStaffOrTeacher) {
+        // Học sinh là người phát tín hiệu khẩn cấp nên không hiện pop-up màu đỏ tự gây hoảng sợ
+        return;
+    }
+
     const overlay = document.getElementById("sos-global-overlay");
     const text = document.getElementById("sos-siren-text");
     
@@ -1717,30 +1732,55 @@ function appendChatMessage(containerId, direction, text) {
     container.scrollTop = container.scrollHeight;
 }
 
-// Nhắn tin ẩn danh cho chuyên gia (Encrypted chat simulator)
+// Nhắn tin ẩn danh cho chuyên gia (Real 2-way chat, no AI bot)
+let studentChatPollingTimer = null;
+
 function renderCounselingChatInterface() {
     const myAliasEl = document.getElementById("psychat-my-alias");
     if (myAliasEl && state.currentUser) {
         myAliasEl.textContent = state.currentUser.alias || "Ẩn danh";
     }
+    _reloadStudentChatMessages();
 
-    // Load các cuộc hội thoại chat
+    // Bắt đầu polling để nhận tin nhắn mới từ Chuyên gia
+    if (studentChatPollingTimer) clearInterval(studentChatPollingTimer);
+    studentChatPollingTimer = setInterval(() => {
+        if (activeCounselingTab === "psychat" && state.currentUser) {
+            _reloadStudentChatMessages();
+        } else {
+            clearInterval(studentChatPollingTimer);
+        }
+    }, 4000);
+}
+
+function _reloadStudentChatMessages() {
+    if (!state.currentUser) return;
     const chatContainer = document.getElementById("psychat-messages");
-    // Chỉ lọc các cuộc chat của học sinh này với chuyên gia
+    if (!chatContainer) return;
+
+    // Đọc lại từ localStorage để cập nhật tin mới nhất từ chuyên gia
+    state.chats = JSON.parse(localStorage.getItem("s_safe_chats")) || state.chats;
+
     const studentChats = state.chats.filter(c => c.studentId === state.currentUser.id);
-    
-    // Clear các tin nhắn cũ trừ tin nhắn mặc định ban đầu
+
     chatContainer.innerHTML = `
         <div class="message incoming">
             <div class="msg-bubble">
-                Chào em. Đây là kênh chat bảo mật hoàn toàn riêng tư giữa em và chuyên gia tâm lý trường học. Em đang xuất hiện dưới dạng mật danh đã chọn và mọi nội dung trò chuyện sẽ không được lưu công khai. Hãy thoải mái chia sẻ nhé.
+                <strong>Chuyên gia tâm lý:</strong> Chào em. Đây là kênh chat bảo mật riêng tư giữa em và chuyên gia tâm lý trường học. Hãy thoải mái chia sẻ — thầy cô sẽ đọc và trả lời sớm nhất có thể. 🔒
             </div>
         </div>
     `;
 
     studentChats.forEach(c => {
         const direction = c.sender === "student" ? "outgoing" : "incoming";
-        appendChatMessage("psychat-messages", direction, c.text);
+        const senderLabel = c.sender === "student" ? "" : `<small style="opacity:0.7;display:block;margin-bottom:3px;"><i class="fa-solid fa-user-doctor"></i> Chuyên gia tâm lý</small>`;
+        const container = document.getElementById("psychat-messages");
+        if (!container) return;
+        const msg = document.createElement("div");
+        msg.className = `message ${direction}`;
+        msg.innerHTML = `<div class="msg-bubble">${senderLabel}${escapeHTML(c.text)}</div>`;
+        container.appendChild(msg);
+        container.scrollTop = container.scrollHeight;
     });
 }
 
@@ -1766,37 +1806,20 @@ function handlePsyChatSubmit(e) {
     appendChatMessage("psychat-messages", "outgoing", text);
     input.value = "";
 
-    // Phản hồi giả lập từ Chuyên gia tâm lý sau 3 giây (mô phỏng thời gian thực)
-    simulatePsychologistReply(text);
+    // Thông báo chờ chuyên gia trả lời (không dùng AI bot nữa)
+    addNotification({
+        id: `NOTI-CHAT-${Date.now()}`,
+        role: "psychologist",
+        title: `Tin nhắn mới từ học sinh (mật danh: ${state.currentUser.alias || "An danh"})`,
+        text: text.length > 50 ? text.substring(0, 50) + "..." : text,
+        time: getCurrentDateTimeString(),
+        type: "info",
+        unread: true
+    });
 }
 
-function simulatePsychologistReply(studentMsg) {
-    setTimeout(() => {
-        let reply = "Thầy cô đã ghi nhận tâm sự của em. Hãy kể rõ hơn về việc này để thầy cô có giải pháp cùng em tháo gỡ nhé.";
-        if (studentMsg.toLowerCase().includes("sợ")) {
-            reply = "Thầy cô hiểu cảm giác sợ hãi hiện tại của em. Đừng lo lắng, ở đây em hoàn toàn an toàn và thầy cô sẽ giữ bí mật tuyệt đối câu chuyện này.";
-        }
-        
-        const replyChat = {
-            id: `CHAT-REPLY-${Date.now()}`,
-            studentId: state.currentUser.id,
-            studentAlias: state.currentUser.alias || "Ẩn danh",
-            sender: "psychologist",
-            text: reply,
-            time: getCurrentDateTimeString()
-        };
-
-        state.chats.push(replyChat);
-        saveDatabase();
-
-        // Hiển thị nếu học sinh vẫn đang ở tab chat chuyên gia
-        if (activeCounselingTab === "psychat") {
-            appendChatMessage("psychat-messages", "incoming", reply);
-        }
-
-        showToast("Nhận tin nhắn mới từ Chuyên gia tâm lý.", "info");
-    }, 3000);
-}
+// Chuyên gia trả lời thực — hàm này chạy khi Chuyên gia gửi (handlePsyReplyChatSubmit)
+// Tin nhắn hiển thị real-time phía Học sinh khi renderCounselingChatInterface
 
 // --- LOGIC PHỤ HUYNH (PARENT PORTAL) ---
 
@@ -2655,9 +2678,132 @@ function handleFeedbackSubmit(e) {
     state.feedbacks.push(newFeedback);
     saveDatabase();
 
+    // Gửi thông báo tới Admin
+    addNotification({
+        id: `NOTI-FEED-${Date.now()}`,
+        role: "admin",
+        title: `Đánh giá mới từ học sinh (${stars} ★)`,
+        text: content || "Không để lại nhận xét.",
+        time: getCurrentDateTimeString(),
+        type: "info",
+        unread: true
+    });
+
     e.target.reset();
-    showToast("Cảm ơn bạn đã gửi phản hồi! Ý kiến đóng góp đã được đẩy về bảng đánh giá chuyên gia.", "success");
+    showToast("Cảm ơn bạn đã gửi phản hồi! Đánh giá của bạn đã được gửi trực tiếp đến Admin.", "success");
     logAIEngine(`[FEEDBACK] Nhận đánh giá ẩn danh mới: ${stars} sao.`);
+}
+
+// --- ADMIN: XEM ĐÁNH GIÁ HỌC SINH ---
+function renderAdminFeedback() {
+    const avgScoreEl = document.getElementById("admin-avg-score");
+    const countEl = document.getElementById("admin-feedback-count");
+    const avgStarsEl = document.getElementById("admin-avg-stars");
+    const list = document.getElementById("admin-feedback-list");
+    if (!list) return;
+
+    list.innerHTML = "";
+
+    const allFeedbacks = state.feedbacks;
+
+    if (allFeedbacks.length === 0) {
+        list.innerHTML = `<p class="empty-list">Chưa có đánh giá nào từ học sinh.</p>`;
+        if (avgScoreEl) avgScoreEl.textContent = "--";
+        if (countEl) countEl.textContent = "(0 đánh giá)";
+        if (avgStarsEl) avgStarsEl.textContent = "☆☆☆☆☆";
+        return;
+    }
+
+    const avg = (allFeedbacks.reduce((acc, f) => acc + f.stars, 0) / allFeedbacks.length).toFixed(1);
+    if (avgScoreEl) avgScoreEl.textContent = avg;
+    if (countEl) countEl.textContent = `(${allFeedbacks.length} đánh giá ẩn danh)`;
+    if (avgStarsEl) {
+        const n = Math.round(avg);
+        avgStarsEl.textContent = "★".repeat(n) + "☆".repeat(5 - n);
+    }
+
+    [...allFeedbacks].reverse().forEach(f => {
+        const student = state.users.find(u => u.id === f.studentId);
+        const studentAlias = student ? (student.alias || student.name) : "Học sinh ẩn danh";
+        const item = document.createElement("div");
+        item.className = "comment-content-box";
+        item.style.cssText = "margin-bottom: 10px; padding: 10px 14px;";
+        item.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                <span style="font-weight:600; font-size:13px;">${escapeHTML(studentAlias)}</span>
+                <span style="font-size:11px; color:var(--text-muted);">${f.date || ""}</span>
+            </div>
+            <div class="stars-display" style="font-size:13px; margin-bottom:4px;">${"★".repeat(f.stars)}${"☆".repeat(5 - f.stars)} <strong>${f.stars}/5</strong></div>
+            <p style="font-size:13px; color:var(--text-secondary); margin:0;">${escapeHTML(f.text || "Không để lại lời nhắn")}</p>
+        `;
+        list.appendChild(item);
+    });
+}
+
+// --- ADMIN: QUẢN LÝ NGƯỜI DÙNG ---
+function renderAdminUsers() {
+    const tbody = document.getElementById("admin-users-table-body");
+    if (!tbody) return;
+    tbody.innerHTML = "";
+
+    if (state.users.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center empty-list">Không có tài khoản nào.</td></tr>`;
+        return;
+    }
+
+    state.users.forEach(u => {
+        const row = document.createElement("tr");
+        const statusBadge = u.active
+            ? `<span class="badge badge-success">Hoạt động</span>`
+            : `<span class="badge badge-danger">Đã khóa</span>`;
+        const toggleLabel = u.active ? "Khóa TK" : "Mở khóa TK";
+        const toggleClass = u.active ? "btn-danger" : "btn-success";
+        row.innerHTML = `
+            <td>${escapeHTML(u.name)}</td>
+            <td style="font-size:12px;">${escapeHTML(u.email)}</td>
+            <td><span class="badge badge-info">${getRoleDisplayName(u.role)}</span></td>
+            <td>${statusBadge}</td>
+            <td>
+                <button class="btn ${toggleClass} btn-sm" onclick="adminToggleUserActive('${u.id}')">${toggleLabel}</button>
+            </td>
+        `;
+        tbody.appendChild(row);
+    });
+}
+
+function adminToggleUserActive(userId) {
+    const idx = state.users.findIndex(u => u.id === userId);
+    if (idx === -1) return;
+    state.users[idx].active = !state.users[idx].active;
+    saveDatabase();
+    const status = state.users[idx].active ? "kích hoạt" : "khóa";
+    showToast(`Đã ${status} tài khoản ${state.users[idx].name}.`, state.users[idx].active ? "success" : "warning");
+    renderAdminUsers();
+}
+
+// --- ADMIN: XUẤT FEEDBACK CSV ---
+function exportFeedbackCSV() {
+    if (state.feedbacks.length === 0) {
+        showToast("Không có đánh giá nào để xuất!", "warning");
+        return;
+    }
+    const header = ["ID", "Học sinh ID", "Số sao", "Nội dung nhận xét", "Ngày gửi"];
+    const rows = state.feedbacks.map(f => [
+        f.id,
+        f.studentId,
+        f.stars,
+        `"${(f.text || "").replace(/"/g, '""')}"`,
+        f.date
+    ]);
+    const csv = [header.join(","), ...rows.map(r => r.join(","))].join("\n");
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `danh-gia-hoc-sinh-${new Date().toISOString().split("T")[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("Đã xuất file CSV thành công!", "success");
 }
 
 // --- LOGIC SETTINGS & DANGER ZONE (SOFT DELETE) ---
@@ -3056,30 +3202,40 @@ function addNotification(noti) {
 }
 
 function updateNotificationBadge() {
-    const unread = globalNotifications.filter(n => n.unread).length;
-    const badge = document.getElementById("notification-badge");
+    // Chỉ hiển thị thông báo phù hợp với vai trò của người dùng hiện tại
+    const roleFilteredNotis = globalNotifications.filter(n => {
+        if (!n.role || n.role === "all") return true;
+        if (n.role === state.currentRole) return true;
+        if (n.targetUserId && state.currentUser && n.targetUserId === state.currentUser.id) return true;
+        return false;
+    });
 
-    if (unread > 0) {
-        badge.textContent = unread;
-        badge.classList.remove("hidden");
-    } else {
-        badge.classList.add("hidden");
+    const unread = roleFilteredNotis.filter(n => n.unread).length;
+    const badge = document.getElementById("notification-badge");
+    if (badge) {
+        if (unread > 0) {
+            badge.textContent = unread;
+            badge.classList.remove("hidden");
+        } else {
+            badge.classList.add("hidden");
+        }
     }
 
     const list = document.getElementById("notification-list");
+    if (!list) return;
     list.innerHTML = "";
 
-    if (globalNotifications.length === 0) {
-        list.innerHTML = `<p class="empty-list">Không có thông báo nào.</p>`;
+    if (roleFilteredNotis.length === 0) {
+        list.innerHTML = `<p class="empty-list">Không có thông báo mới</p>`;
         return;
     }
 
-    globalNotifications.forEach(n => {
+    roleFilteredNotis.forEach(n => {
         const item = document.createElement("div");
-        item.className = `notification-item ${n.unread ? 'unread' : ''} ${n.type}`;
+        item.className = `notification-item ${n.unread ? 'unread' : ''} ${n.type || 'info'}`;
         item.innerHTML = `
             <div><strong>${n.title}</strong></div>
-            <div style="color:var(--text-secondary); margin-top:2px;">${n.text}</div>
+            <div style="color:var(--text-secondary); margin-top:2px;">${n.text || ''}</div>
             <span class="notification-time">${n.time}</span>
         `;
         list.appendChild(item);

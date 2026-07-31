@@ -102,6 +102,8 @@
                 <!-- Admin/Dev Nav -->
                 <div id="nav-admin" class="nav-group hidden">
                     <a href="#" class="nav-link active" onclick="showSection('admin-dashboard')"><i class="fa-solid fa-screwdriver-wrench"></i> Dashboard Quản trị viên</a>
+                    <a href="#" class="nav-link" onclick="showSection('admin-feedback')"><i class="fa-solid fa-star-half-stroke"></i> Đánh giá học sinh</a>
+                    <a href="#" class="nav-link" onclick="showSection('admin-users')"><i class="fa-solid fa-users-gear"></i> Quản lý người dùng</a>
                 </div>
             </nav>
 
@@ -1108,6 +1110,57 @@
                             <div class="test-results-log" id="test-suite-results">
                                 <p class="empty-list">Chưa chạy kiểm thử. Nhấn nút để bắt đầu.</p>
                             </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 17: ADMIN FEEDBACK & STUDENT RATINGS -->
+                <section id="admin-feedback" class="content-section glass hidden">
+                    <div class="section-header">
+                        <h2>⭐ Đánh Giá Từ Học Sinh</h2>
+                        <p>Toàn bộ nhận xét ẩn danh và đánh giá sao từ học sinh gửi qua trang Cài đặt.</p>
+                    </div>
+
+                    <div class="admin-grid">
+                        <div class="panel glass">
+                            <h3><i class="fa-solid fa-chart-bar"></i> Thống kê đánh giá tổng thể</h3>
+                            <div class="feedback-stats-row">
+                                <div class="feedback-score-card glass">
+                                    <h3>Điểm trung bình</h3>
+                                    <span class="big-score" id="admin-avg-score">--</span>
+                                    <div class="stars-display" id="admin-avg-stars">★★★★★</div>
+                                    <span class="rating-count" id="admin-feedback-count">(0 đánh giá)</span>
+                                </div>
+                                <div class="feedback-details-list glass">
+                                    <h3>Nhận xét ẩn danh</h3>
+                                    <div class="feedback-messages-list" id="admin-feedback-list">
+                                        <p class="empty-list">Chưa có đánh giá nào.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="panel glass">
+                            <h3><i class="fa-solid fa-download"></i> Xuất danh sách đánh giá</h3>
+                            <p class="hint">Bấm nút để tải xuống file CSV chứa toàn bộ phản hồi học sinh.</p>
+                            <button class="btn btn-primary" onclick="exportFeedbackCSV()"><i class="fa-solid fa-file-csv"></i> Xuất CSV</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 18: ADMIN USERS MANAGEMENT -->
+                <section id="admin-users" class="content-section glass hidden">
+                    <div class="section-header">
+                        <h2><i class="fa-solid fa-users-gear"></i> Quản Lý Người Dùng</h2>
+                        <p>Xem, khóa hoặc khôi phục tài khoản người dùng trong hệ thống.</p>
+                    </div>
+                    <div class="panel glass">
+                        <h3><i class="fa-solid fa-list"></i> Danh sách tài khoản</h3>
+                        <div class="bug-list-table-wrapper">
+                            <table class="admin-table">
+                                <thead><tr><th>Tên</th><th>Email</th><th>Vai trò</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                                <tbody id="admin-users-table-body"></tbody>
+                            </table>
                         </div>
                     </div>
                 </section>
